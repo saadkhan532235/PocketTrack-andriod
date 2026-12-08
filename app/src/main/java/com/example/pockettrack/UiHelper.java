@@ -5,14 +5,20 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
 
+import java.util.List;
 import java.util.Locale;
 
 public class UiHelper {
+
+    public interface OnTransactionClick {
+        void onClick(Transaction t);
+    }
 
     public static int iconFor(String category) {
         switch (category) {
@@ -57,6 +63,25 @@ public class UiHelper {
         ((TextView) row.findViewById(R.id.txtAmount)).setText("\u2212 " + money(t.getAmount()));
         ((TextView) row.findViewById(R.id.txtDate)).setText(t.getDate());
         return row;
+    }
+
+    /** Reusable component: fills a container with transaction rows and dividers. */
+    public static void fillTransactionList(Context context, LinearLayout container,
+                                           List<Transaction> items, OnTransactionClick listener) {
+        container.removeAllViews();
+        for (int i = 0; i < items.size(); i++) {
+            Transaction t = items.get(i);
+            View row = createTransactionRow(context, container, t);
+            if (listener != null) row.setOnClickListener(v -> listener.onClick(t));
+            container.addView(row);
+            if (i < items.size() - 1) {
+                View divider = new View(context);
+                divider.setLayoutParams(new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, 1));
+                divider.setBackgroundColor(ContextCompat.getColor(context, R.color.border));
+                container.addView(divider);
+            }
+        }
     }
 
     /** Reusable component: sets title and optional back button of the app bar. */
