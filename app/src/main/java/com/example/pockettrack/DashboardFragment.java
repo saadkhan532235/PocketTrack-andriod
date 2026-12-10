@@ -1,5 +1,6 @@
 package com.example.pockettrack;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -42,5 +43,8 @@ public class DashboardFragment extends Fragment {
 
         view.findViewById(R.id.txtSeeAll).setOnClickListener(v ->
                 ((MainActivity) requireActivity()).selectTab(MainActivity.TAB_HISTORY));
+
+        view.findViewById(R.id.btnAddExpense).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), AddExpenseActivity.class)));
     }
 }

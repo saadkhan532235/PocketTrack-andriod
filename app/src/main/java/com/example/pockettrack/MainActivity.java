@@ -66,9 +66,9 @@ public class MainActivity extends AppCompatActivity {
     private void showTab(int id) {
         Fragment f;
         switch (id) {
-            case TAB_HISTORY: f = PlaceholderFragment.newInstance("History"); break;
-            case TAB_STATS: f = PlaceholderFragment.newInstance("Statistics"); break;
-            case TAB_BUDGET: f = PlaceholderFragment.newInstance("Budget"); break;
+            case TAB_HISTORY: f = new HistoryFragment(); break;
+            case TAB_STATS: f = new StatisticsFragment(); break;
+            case TAB_BUDGET: f = new BudgetFragment(); break;
             default: f = new DashboardFragment(); break;
         }
         getSupportFragmentManager().beginTransaction()

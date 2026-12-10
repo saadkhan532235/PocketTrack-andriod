@@ -44,4 +44,23 @@
         <item name="android:textSize">@dimen/text_caption</item>
         <item name="android:textColor">@color/text_muted</item>
     </style>
+
+    <!-- Shared text field styles (reused on Add Expense and Budget screens) -->
+    <style name="PTInput" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="boxCornerRadiusTopStart">@dimen/corner</item>
+        <item name="boxCornerRadiusTopEnd">@dimen/corner</item>
+        <item name="boxCornerRadiusBottomStart">@dimen/corner</item>
+        <item name="boxCornerRadiusBottomEnd">@dimen/corner</item>
+        <item name="boxBackgroundColor">@color/white</item>
+        <item name="boxStrokeColor">@color/primary</item>
+    </style>
+
+    <style name="PTInput.Dropdown" parent="Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
+        <item name="boxCornerRadiusTopStart">@dimen/corner</item>
+        <item name="boxCornerRadiusTopEnd">@dimen/corner</item>
+        <item name="boxCornerRadiusBottomStart">@dimen/corner</item>
+        <item name="boxCornerRadiusBottomEnd">@dimen/corner</item>
+        <item name="boxBackgroundColor">@color/white</item>
+        <item name="boxStrokeColor">@color/primary</item>
+    </style>
 </resources>

@@ -14,6 +14,8 @@ import androidx.core.graphics.ColorUtils;
 import java.util.List;
 import java.util.Locale;
 
+import android.content.Intent;
+
 public class UiHelper {
 
     public interface OnTransactionClick {
@@ -72,7 +74,14 @@ public class UiHelper {
         for (int i = 0; i < items.size(); i++) {
             Transaction t = items.get(i);
             View row = createTransactionRow(context, container, t);
-            if (listener != null) row.setOnClickListener(v -> listener.onClick(t));
+            row.setOnClickListener(v -> {
+                if (listener != null) {
+                    listener.onClick(t);
+                } else {
+                    context.startActivity(new Intent(context, DetailActivity.class)
+                            .putExtra(AddExpenseActivity.EXTRA_ID, t.getId()));
+                }
+            });
             container.addView(row);
             if (i < items.size() - 1) {
                 View divider = new View(context);
