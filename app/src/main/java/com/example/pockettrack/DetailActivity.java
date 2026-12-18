@@ -18,6 +18,9 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 public class DetailActivity extends AppCompatActivity {
 
+    private int id;
+    private DatabaseHelper db;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -29,15 +32,44 @@ public class DetailActivity extends AppCompatActivity {
             return insets;
         });
 
-        int id = getIntent().getIntExtra(AddExpenseActivity.EXTRA_ID, -1);
-        Transaction t = DummyData.getById(id);
+        db = DatabaseHelper.getInstance(this);
+        id = getIntent().getIntExtra(AddExpenseActivity.EXTRA_ID, -1);
+
+        UiHelper.setupAppBar(findViewById(R.id.appBar), "Transaction Detail", true, v -> finish());
+
+        findViewById(R.id.btnEdit).setOnClickListener(v ->
+                startActivity(new Intent(this, AddExpenseActivity.class)
+                        .putExtra(AddExpenseActivity.EXTRA_ID, id)));
+
+        findViewById(R.id.btnDelete).setOnClickListener(v -> {
+            Transaction t = db.getExpense(id);
+            if (t == null) {
+                finish();
+                return;
+            }
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle("Delete expense?")
+                    .setMessage("This will remove \"" + t.getNote() + "\" ("
+                            + UiHelper.money(t.getAmount()) + ").")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Delete", (dialog, which) -> {
+                        db.deleteExpense(id);
+                        Toast.makeText(this, "Expense deleted", Toast.LENGTH_SHORT).show();
+                        finish();
+                    })
+                    .show();
+        });
+    }
+
+    /** Reload from the database every time, so the screen shows the edited values. */
+    @Override
+    protected void onResume() {
+        super.onResume();
+        Transaction t = db.getExpense(id);
         if (t == null) {
             finish();
             return;
         }
-
-        UiHelper.setupAppBar(findViewById(R.id.appBar), "Transaction Detail", true, v -> finish());
-
         int color = UiHelper.colorFor(this, t.getCategory());
         View badge = findViewById(R.id.badge);
         badge.getBackground().mutate().setTint(ColorUtils.setAlphaComponent(color, 30));
@@ -47,25 +79,9 @@ public class DetailActivity extends AppCompatActivity {
 
         ((TextView) findViewById(R.id.txtAmount)).setText(UiHelper.money(t.getAmount()));
         ((TextView) findViewById(R.id.txtCategoryTop)).setText(t.getCategory());
-        ((TextView) findViewById(R.id.txtDate)).setText(t.getDate());
+        ((TextView) findViewById(R.id.txtDate)).setText(DateUtil.formatDate(t.getDate()));
         ((TextView) findViewById(R.id.txtCategory)).setText(t.getCategory());
-        ((TextView) findViewById(R.id.txtNote)).setText(t.getNote());
-
-        findViewById(R.id.btnEdit).setOnClickListener(v ->
-                startActivity(new Intent(this, AddExpenseActivity.class)
-                        .putExtra(AddExpenseActivity.EXTRA_ID, t.getId())));
-
-        findViewById(R.id.btnDelete).setOnClickListener(v ->
-                new MaterialAlertDialogBuilder(this)
-                        .setTitle("Delete expense?")
-                        .setMessage("This will remove \"" + t.getNote() + "\" ("
-                                + UiHelper.money(t.getAmount()) + ").")
-                        .setNegativeButton("Cancel", null)
-                        .setPositiveButton("Delete", (dialog, which) -> {
-                            Toast.makeText(this, "Deleted (demo only, not stored yet)",
-                                    Toast.LENGTH_SHORT).show();
-                            finish();
-                        })
-                        .show());
+        ((TextView) findViewById(R.id.txtNote)).setText(
+                t.getNote().isEmpty() ? "No note" : t.getNote());
     }
 }

@@ -1,6 +1,7 @@
 package com.example.pockettrack;
 
 import android.content.Context;
+import android.content.Intent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -13,8 +14,6 @@ import androidx.core.graphics.ColorUtils;
 
 import java.util.List;
 import java.util.Locale;
-
-import android.content.Intent;
 
 public class UiHelper {
 
@@ -63,7 +62,7 @@ public class UiHelper {
         ((TextView) row.findViewById(R.id.txtCategory)).setText(t.getCategory());
         ((TextView) row.findViewById(R.id.txtNote)).setText(t.getNote());
         ((TextView) row.findViewById(R.id.txtAmount)).setText("\u2212 " + money(t.getAmount()));
-        ((TextView) row.findViewById(R.id.txtDate)).setText(t.getDate());
+        ((TextView) row.findViewById(R.id.txtDate)).setText(DateUtil.formatDate(t.getDate()));
         return row;
     }
 
@@ -100,5 +99,13 @@ public class UiHelper {
         View back = root.findViewById(R.id.btnBack);
         back.setVisibility(showBack ? View.VISIBLE : View.GONE);
         if (showBack) back.setOnClickListener(onBack);
+    }
+
+    /** Sets the text of a view looked up by its id name; does nothing if the layout has no such id. */
+    public static void setTextIfPresent(View root, String idName, String text) {
+        int id = root.getResources().getIdentifier(idName, "id", root.getContext().getPackageName());
+        if (id == 0) return;
+        View v = root.findViewById(id);
+        if (v instanceof TextView) ((TextView) v).setText(text);
     }
 }

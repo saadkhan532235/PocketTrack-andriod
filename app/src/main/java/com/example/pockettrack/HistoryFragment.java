@@ -10,20 +10,18 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 public class HistoryFragment extends Fragment {
 
     private String category = null;   // null means all categories
+    private int dateMode = 0;         // 0 = all time, 1 = this month, 2 = last 7 days
     private String query = "";
     private LinearLayout listContainer;
     private View emptyState;
@@ -62,18 +60,20 @@ public class HistoryFragment extends Fragment {
         chipCategory.setOnClickListener(v -> {
             PopupMenu popup = new PopupMenu(requireContext(), chipCategory);
             popup.getMenu().add(0, 0, 0, "All categories");
-            for (int i = 0; i < DummyData.CATEGORIES.length; i++) {
-                popup.getMenu().add(0, i + 1, i + 1, DummyData.CATEGORIES[i]);
+            for (int i = 0; i < Categories.ALL.length; i++) {
+                popup.getMenu().add(0, i + 1, i + 1, Categories.ALL[i]);
             }
             popup.setOnMenuItemClickListener(item -> {
                 if (item.getItemId() == 0) {
                     category = null;
                     chipCategory.setText("Category");
-                    chipCategory.setTextColor(ContextCompat.getColor(requireContext(), R.color.text_main));
+                    chipCategory.setTextColor(
+                            ContextCompat.getColor(requireContext(), R.color.text_main));
                 } else {
                     category = item.getTitle().toString();
                     chipCategory.setText(category);
-                    chipCategory.setTextColor(ContextCompat.getColor(requireContext(), R.color.primary));
+                    chipCategory.setTextColor(
+                            ContextCompat.getColor(requireContext(), R.color.primary));
                 }
                 refresh();
                 return true;
@@ -81,25 +81,45 @@ public class HistoryFragment extends Fragment {
             popup.show();
         });
 
-        chipDate.setOnClickListener(v ->
-                Toast.makeText(requireContext(), "Date filter will be added in Assignment 3",
-                        Toast.LENGTH_SHORT).show());
+        chipDate.setOnClickListener(v -> {
+            PopupMenu popup = new PopupMenu(requireContext(), chipDate);
+            popup.getMenu().add(0, 0, 0, "All time");
+            popup.getMenu().add(0, 1, 1, "This month");
+            popup.getMenu().add(0, 2, 2, "Last 7 days");
+            popup.setOnMenuItemClickListener(item -> {
+                dateMode = item.getItemId();
+                chipDate.setText(dateMode == 0 ? "Date" : item.getTitle());
+                chipDate.setTextColor(ContextCompat.getColor(requireContext(),
+                        dateMode == 0 ? R.color.text_main : R.color.primary));
+                refresh();
+                return true;
+            });
+            popup.show();
+        });
+    }
 
+    /** Reload from the database whenever the screen comes back (after add, edit or delete). */
+    @Override
+    public void onResume() {
+        super.onResume();
         refresh();
     }
 
     private void refresh() {
-        String q = query.toLowerCase(Locale.ROOT).trim();
-        List<Transaction> filtered = new ArrayList<>();
-        for (Transaction t : DummyData.getTransactions()) {
-            boolean categoryOk = category == null || t.getCategory().equals(category);
-            boolean textOk = q.isEmpty()
-                    || t.getNote().toLowerCase(Locale.ROOT).contains(q)
-                    || t.getCategory().toLowerCase(Locale.ROOT).contains(q);
-            if (categoryOk && textOk) filtered.add(t);
+        String from = null;
+        String to = null;
+        if (dateMode == 1) {
+            from = DateUtil.monthStartIso();
+            to = DateUtil.monthEndIso();
+        } else if (dateMode == 2) {
+            from = DateUtil.daysAgoIso(6);
+            to = DateUtil.todayIso();
         }
-        UiHelper.fillTransactionList(requireContext(), listContainer, filtered, null);
-        listContainer.setVisibility(filtered.isEmpty() ? View.GONE : View.VISIBLE);
-        emptyState.setVisibility(filtered.isEmpty() ? View.VISIBLE : View.GONE);
+
+        List<Transaction> items = DatabaseHelper.getInstance(requireContext())
+                .getExpenses(query, category, from, to);
+        UiHelper.fillTransactionList(requireContext(), listContainer, items, null);
+        listContainer.setVisibility(items.isEmpty() ? View.GONE : View.VISIBLE);
+        emptyState.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
     }
 }

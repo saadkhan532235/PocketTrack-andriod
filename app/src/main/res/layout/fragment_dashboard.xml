@@ -31,7 +31,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="October 2026"
-                android:textSize="14sp" />
+                android:textSize="14sp"
+                android:id="@+id/txtMonth"/>
         </LinearLayout>
 
         <LinearLayout
@@ -85,7 +86,7 @@
                         style="@style/PTCaption"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Income"
+                        android:text="Budget"
                         android:textColor="@color/white" />
 
                     <TextView

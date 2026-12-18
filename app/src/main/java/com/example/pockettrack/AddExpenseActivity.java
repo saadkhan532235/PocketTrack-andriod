@@ -1,6 +1,7 @@
 package com.example.pockettrack;
 
 import android.os.Bundle;
+import android.text.InputFilter;
 import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
 import android.widget.Toast;
@@ -16,14 +17,13 @@ import com.google.android.material.datepicker.MaterialDatePicker;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
-import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.Locale;
-import java.util.TimeZone;
-
 public class AddExpenseActivity extends AppCompatActivity {
 
     public static final String EXTRA_ID = "transaction_id";
+    private static final long MAX_AMOUNT = 10_000_000L;
+    private static final int MAX_NOTE_LENGTH = 100;
+
+    private String isoDate;   // the chosen date, stored as yyyy-MM-dd
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -37,8 +37,9 @@ public class AddExpenseActivity extends AppCompatActivity {
         });
 
         // If an id is passed in, this screen works as the Edit screen.
+        DatabaseHelper db = DatabaseHelper.getInstance(this);
         int id = getIntent().getIntExtra(EXTRA_ID, -1);
-        Transaction editing = DummyData.getById(id);
+        Transaction editing = id == -1 ? null : db.getExpense(id);
         boolean isEdit = editing != null;
 
         UiHelper.setupAppBar(findViewById(R.id.appBar),
@@ -52,46 +53,86 @@ public class AddExpenseActivity extends AppCompatActivity {
         AutoCompleteTextView autoCategory = findViewById(R.id.autoCategory);
         MaterialButton btnSave = findViewById(R.id.btnSave);
 
+        edtNote.setFilters(new InputFilter[]{new InputFilter.LengthFilter(MAX_NOTE_LENGTH)});
         autoCategory.setAdapter(new ArrayAdapter<>(this,
-                android.R.layout.simple_list_item_1, DummyData.CATEGORIES));
+                android.R.layout.simple_list_item_1, Categories.ALL));
 
         if (isEdit) {
             edtAmount.setText(String.valueOf(editing.getAmount()));
             autoCategory.setText(editing.getCategory(), false);
-            edtDate.setText(editing.getDate());
+            isoDate = editing.getDate();
             edtNote.setText(editing.getNote());
             btnSave.setText("Update Expense");
         } else {
-            autoCategory.setText(DummyData.CATEGORIES[0], false);
-            edtDate.setText(new SimpleDateFormat("d MMM yyyy", Locale.US).format(new Date()));
+            autoCategory.setText(Categories.ALL[0], false);
+            isoDate = DateUtil.todayIso();
         }
+        edtDate.setText(DateUtil.formatDate(isoDate));
 
         edtDate.setOnClickListener(v -> {
             MaterialDatePicker<Long> picker = MaterialDatePicker.Builder.datePicker()
                     .setTitleText("Select date").build();
             picker.addOnPositiveButtonClickListener(selection -> {
-                SimpleDateFormat f = new SimpleDateFormat("d MMM yyyy", Locale.US);
-                f.setTimeZone(TimeZone.getTimeZone("UTC"));
-                edtDate.setText(f.format(new Date(selection)));
+                isoDate = DateUtil.isoFromUtcMillis(selection);
+                edtDate.setText(DateUtil.formatDate(isoDate));
+                tilDate.setError(null);
             });
             picker.show(getSupportFragmentManager(), "date");
         });
         tilDate.setEndIconOnClickListener(v -> edtDate.performClick());
 
         btnSave.setOnClickListener(v -> {
+            boolean valid = true;
+
+            // Amount: required, a number, greater than 0, not above the limit
             String text = edtAmount.getText() == null ? "" : edtAmount.getText().toString().trim();
-            int amount = 0;
-            try {
-                amount = Integer.parseInt(text);
-            } catch (NumberFormatException ignored) {
+            long amount = 0;
+            if (text.isEmpty()) {
+                tilAmount.setError("Amount is required");
+                valid = false;
+            } else {
+                try {
+                    amount = Long.parseLong(text);
+                } catch (NumberFormatException e) {
+                    amount = -1;
+                }
+                if (amount <= 0) {
+                    tilAmount.setError("Enter an amount greater than 0");
+                    valid = false;
+                } else if (amount > MAX_AMOUNT) {
+                    tilAmount.setError("Amount cannot exceed PKR 10,000,000");
+                    valid = false;
+                } else {
+                    tilAmount.setError(null);
+                }
             }
-            if (amount <= 0) {
-                tilAmount.setError("Enter an amount greater than 0");
-                return;
+
+            // Date: cannot be in the future (yyyy-MM-dd strings compare correctly)
+            if (isoDate.compareTo(DateUtil.todayIso()) > 0) {
+                tilDate.setError("Date cannot be in the future");
+                valid = false;
+            } else {
+                tilDate.setError(null);
             }
-            tilAmount.setError(null);
-            Toast.makeText(this, isEdit ? "Expense updated (demo only, not stored yet)"
-                    : "Expense saved (demo only, not stored yet)", Toast.LENGTH_SHORT).show();
+
+            if (!valid) return;
+
+            String category = autoCategory.getText().toString().trim();
+            String note = edtNote.getText() == null ? "" : edtNote.getText().toString().trim();
+            Transaction t = new Transaction(isEdit ? editing.getId() : 0,
+                    category, note, (int) amount, isoDate);
+
+            if (isEdit) {
+                db.updateExpense(t);
+                Toast.makeText(this, "Expense updated", Toast.LENGTH_SHORT).show();
+            } else {
+                long newId = db.insertExpense(t);
+                if (newId == -1) {
+                    Toast.makeText(this, "Could not save the expense", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                Toast.makeText(this, "Expense saved", Toast.LENGTH_SHORT).show();
+            }
             finish();
         });
     }

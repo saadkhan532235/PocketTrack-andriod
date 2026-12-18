@@ -63,6 +63,7 @@
 
                 <TextView
                     style="@style/PTCaption"
+                    android:id="@+id/txtPeriodLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="October 2026" />
