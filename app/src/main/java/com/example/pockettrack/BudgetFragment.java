@@ -1,6 +1,9 @@
 package com.example.pockettrack;
 
+import android.Manifest;
 import android.content.Context;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -8,9 +11,12 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.SwitchCompat;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
 import com.google.android.material.progressindicator.LinearProgressIndicator;
@@ -25,6 +31,20 @@ public class BudgetFragment extends Fragment {
     private TextView txtSpent;
     private TextView txtBudget;
     private LinearProgressIndicator progress;
+    private SwitchCompat switchReminder;
+
+    // Asks for the notification permission (Android 13+). Denied -> switch goes back off.
+    private final ActivityResultLauncher<String> permissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                if (granted) {
+                    enableReminder();
+                } else {
+                    switchReminder.setChecked(false);
+                    Toast.makeText(requireContext(),
+                            "Notification permission denied. Reminder stays off.",
+                            Toast.LENGTH_LONG).show();
+                }
+            });
 
     @Nullable
     @Override
@@ -40,7 +60,7 @@ public class BudgetFragment extends Fragment {
 
         TextInputLayout tilBudget = view.findViewById(R.id.tilBudget);
         TextInputEditText edtBudget = view.findViewById(R.id.edtBudget);
-        SwitchCompat switchReminder = view.findViewById(R.id.switchReminder);
+        switchReminder = view.findViewById(R.id.switchReminder);
         txtUsed = view.findViewById(R.id.txtUsed);
         txtSpent = view.findViewById(R.id.txtSpent);
         txtBudget = view.findViewById(R.id.txtBudget);
@@ -48,8 +68,18 @@ public class BudgetFragment extends Fragment {
 
         edtBudget.setText(String.valueOf(AppSettings.getBudget(ctx)));
         switchReminder.setChecked(AppSettings.isReminderOn(ctx));
-        switchReminder.setOnCheckedChangeListener((button, isChecked) ->
-                AppSettings.setReminderOn(ctx, isChecked));
+        switchReminder.setOnCheckedChangeListener((button, isChecked) -> {
+            if (!isChecked) {
+                AppSettings.setReminderOn(ctx, false);
+                ReminderHelper.cancel(ctx);
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                    && ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED) {
+                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+            } else {
+                enableReminder();
+            }
+        });
 
         view.findViewById(R.id.btnSaveSettings).setOnClickListener(v -> {
             String text = edtBudget.getText() == null ? "" : edtBudget.getText().toString().trim();
@@ -76,6 +106,21 @@ public class BudgetFragment extends Fragment {
             updateStatus();
             Toast.makeText(ctx, "Settings saved", Toast.LENGTH_SHORT).show();
         });
+    }
+
+    private void enableReminder() {
+        Context ctx = requireContext();
+        if (!ReminderHelper.canNotify(ctx)) {
+            // Notifications are blocked for the app in system settings
+            switchReminder.setChecked(false);
+            Toast.makeText(ctx, "Notifications are blocked. Enable them in system settings.",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+        AppSettings.setReminderOn(ctx, true);
+        ReminderHelper.schedule(ctx);
+        ReminderHelper.show(ctx, "Reminder is on",
+                "PocketTrack will remind you every day at 8 PM to log your expenses.");
     }
 
     @Override
