@@ -20,7 +20,6 @@ import com.google.android.material.textfield.TextInputLayout;
 public class AddExpenseActivity extends AppCompatActivity {
 
     public static final String EXTRA_ID = "transaction_id";
-    private static final long MAX_AMOUNT = 10_000_000L;
     private static final int MAX_NOTE_LENGTH = 100;
 
     private String isoDate;   // the chosen date, stored as yyyy-MM-dd
@@ -84,43 +83,22 @@ public class AddExpenseActivity extends AppCompatActivity {
         btnSave.setOnClickListener(v -> {
             boolean valid = true;
 
-            // Amount: required, a number, greater than 0, not above the limit
+            // Amount and date rules live in ExpenseValidator (unit-tested)
             String text = edtAmount.getText() == null ? "" : edtAmount.getText().toString().trim();
-            long amount = 0;
-            if (text.isEmpty()) {
-                tilAmount.setError("Amount is required");
-                valid = false;
-            } else {
-                try {
-                    amount = Long.parseLong(text);
-                } catch (NumberFormatException e) {
-                    amount = -1;
-                }
-                if (amount <= 0) {
-                    tilAmount.setError("Enter an amount greater than 0");
-                    valid = false;
-                } else if (amount > MAX_AMOUNT) {
-                    tilAmount.setError("Amount cannot exceed PKR 10,000,000");
-                    valid = false;
-                } else {
-                    tilAmount.setError(null);
-                }
-            }
+            String amountError = ExpenseValidator.checkAmount(text);
+            tilAmount.setError(amountError);
+            if (amountError != null) valid = false;
 
-            // Date: cannot be in the future (yyyy-MM-dd strings compare correctly)
-            if (isoDate.compareTo(DateUtil.todayIso()) > 0) {
-                tilDate.setError("Date cannot be in the future");
-                valid = false;
-            } else {
-                tilDate.setError(null);
-            }
+            String dateError = ExpenseValidator.checkDate(isoDate, DateUtil.todayIso());
+            tilDate.setError(dateError);
+            if (dateError != null) valid = false;
 
             if (!valid) return;
 
             String category = autoCategory.getText().toString().trim();
             String note = edtNote.getText() == null ? "" : edtNote.getText().toString().trim();
             Transaction t = new Transaction(isEdit ? editing.getId() : 0,
-                    category, note, (int) amount, isoDate);
+                    category, note, (int) Long.parseLong(text), isoDate);
 
             if (isEdit) {
                 db.updateExpense(t);
