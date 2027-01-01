@@ -162,14 +162,14 @@
                         style="@style/PTBody"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Monthly review reminder"
+                        android:text="Daily expense reminder"
                         android:textStyle="bold" />
 
                     <TextView
                         style="@style/PTCaption"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Reminds you to review your spending" />
+                        android:text="Reminds you at 8 PM to log expenses"/>
                 </LinearLayout>
 
                 <androidx.appcompat.widget.SwitchCompat
