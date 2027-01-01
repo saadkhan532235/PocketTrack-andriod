@@ -26,7 +26,21 @@ public final class ReminderHelper {
 
     /** False if the user denied the permission (Android 13+) or blocked notifications in settings. */
     public static boolean canNotify(Context ctx) {
-        return NotificationManagerCompat.from(ctx).areNotificationsEnabled();
+        if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) {
+            return false;
+        }
+        // The user can also switch off just our "Expense reminders" channel in settings.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationManager nm = ctx.getSystemService(NotificationManager.class);
+            if (nm != null) {
+                NotificationChannel channel = nm.getNotificationChannel(CHANNEL_ID);
+                if (channel != null
+                        && channel.getImportance() == NotificationManager.IMPORTANCE_NONE) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     private static PendingIntent alarmIntent(Context ctx) {
